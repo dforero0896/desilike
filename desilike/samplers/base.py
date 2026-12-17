@@ -445,6 +445,11 @@ class BaseSampler(ABC):
             self.logger.info('Varied parameters: %s', self.varied_params.names())
             if self.output_dir is not None:
                 self.logger.info('Samples will be written to: %s', self.output_dir)
+            best_params = [param.name for param in posterior.params.select(solved=True) if param.derived == 'best']
+            if best_params:
+                self.logger.info("Parameters %s are solved at their best fit (derived='best'), not marginalized: for parameters entering "
+                                 "the model linearly, as marginalizing them with a Jeffreys-like prior (proportional to |F|^(1/2), "
+                                 "F their Fisher matrix). For their marginalization with their own prior, set derived='marg'.", best_params)
 
         self.samples = None
 
@@ -720,7 +725,7 @@ class BaseSampler(ABC):
         *samples* is in the sampler's rescaled working space; it is mapped back to
         original parameter values via :meth:`AffineConditioner.forward` before being stored.
         """
-        if not self.conditioner.is_linear and kwargs.get('logposterior', None) is not None:
+        if not self.conditioner.is_linear and kwargs.get('logposterior') is not None:
             # kernels report the conditioned-space density; chains store the posterior in the
             # original parameters, so the transforms' log|dx/dz| comes back out
             kwargs['logposterior'] = np.asarray(kwargs['logposterior']) - np.asarray(self.conditioner.log_abs_det_jacobian(np.asarray(samples)))
